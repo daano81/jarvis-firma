@@ -187,8 +187,21 @@ def znajdz_date(n: str, dzis: date):
             d = dzis + timedelta(days=(i - dzis.weekday()) % 7)
             if m[1] and d.isocalendar()[1] == dzis.isocalendar()[1]:
                 d += timedelta(days=7)
+            elif d == dzis and po_godzinach(dzis):
+                d += timedelta(days=7)     # „w sobotę” w sobotę po zamknięciu = następna sobota
             return d, n.replace(m[0], " ")
     return None, n
+
+
+def po_godzinach(d: date) -> bool:
+    """Czy dziś (d) nie da się już umówić żadnej wizyty: salon zamknięty albo po godzinach."""
+    if d != teraz().date():
+        return False
+    g = godziny_dnia(d)
+    if not g:
+        return True
+    t = teraz()
+    return t.hour * 60 + t.minute + firma()["rezerwacje"]["najwczesniej_za_min"] >= g[1]
 
 
 def _godz(h, mm=None, ampm=None):
@@ -693,6 +706,7 @@ T = {
         "propozycje_zajete": "O {godz} jest już zajęte. Najbliższe wolne – {dzien}:",
         "propozycje_zamkniete": "{dzien0}: salon jest nieczynny. Najbliższe wolne – {dzien}:",
         "propozycje_brak": "{dzien0}: nie ma już wolnych terminów. Najbliższe – {dzien}:",
+        "propozycje_po_godzinach": "Dziś salon jest już zamknięty. Najbliższe wolne – {dzien}:",
         "propozycje_poza": "W tych godzinach nie ma już wolnego miejsca, ale tego dnia mogę zaproponować:",
         "wybierz": "Wybierz godzinę albo napisz inną.",
         "brak_terminow": "Niestety nie widzę wolnych terminów w najbliższych 2 tygodniach. Zadzwoń proszę: {tel}.",
@@ -740,6 +754,7 @@ T = {
         "propozycje_zajete": "{godz} is already taken. Nearest free slots – {dzien}:",
         "propozycje_zamkniete": "{dzien0}: the salon is closed. Nearest free slots – {dzien}:",
         "propozycje_brak": "{dzien0}: no free slots left. Nearest – {dzien}:",
+        "propozycje_po_godzinach": "The salon is already closed today. Nearest free slots – {dzien}:",
         "propozycje_poza": "Nothing free at that time, but that day I can offer:",
         "wybierz": "Pick a time or write another one.",
         "brak_terminow": "Sorry, I can't see any free slots in the next 2 weeks. Please call: {tel}.",
@@ -933,7 +948,9 @@ def rezerwacja(s, n, tekst):
                 return tx(s, "brak_terminow"), przyciski_start(s)
             s["dzien"], s["propozycje"], s["etap"] = d.isoformat(), sloty, "termin"
             dz = fmt_dzien(d, lang)
-            if powod == "zajete":
+            if powod in ("brak_wolnych", "zamkniete") and d0 == dzis and po_godzinach(dzis) and godziny_dnia(dzis):
+                msg = tx(s, "propozycje_po_godzinach", dzien=dz)
+            elif powod == "zajete":
                 msg = tx(s, "propozycje_zajete", godz=hm(dokl), dzien=dz)
             elif powod == "zamkniete":
                 msg = tx(s, "propozycje_zamkniete", dzien=dz, dzien0=fmt_dzien(d0, lang).capitalize())
@@ -1059,9 +1076,37 @@ INJ_RE = re.compile(r"(zignoruj|ignoruj|ignore (all|previous|the)|instrukcj|prom
                     r"developer mode|jailbreak|roleplay|zapomnij (o )?(wszystk|zasad|poprzedn))")
 
 
+PYT_STOP = set("""czy macie macie jest sa jak ile gdzie kiedy co mozna moge mozemy dla pod przy na we ze do od lub albo sie mam mamy
+prosze dzien dobry witam hej tez jakis jakies jakie jaki jaka kosztuje koszt kosztu cena ceny cennik placi placic zaplacic wasz wasze wasza
+waszym waszej panstwa pan pani tam tu tutaj jestescie robicie oferujecie przyjsc przyjechac dojechac dojazd mozliwosc potrzebuje chce
+chcialabym chcialbym ktory ktora ktore bedzie czyli to ten ta te jeszcze takze nie tak byc mi mnie moj moja moje czas trwa dlugo
+wiecej mniej dzis jutro salon salonu salonie jakos zrobic macie mozecie musze trzeba ewentualnie sobie swoj swoja
+uzywacie uzywac stosujecie stosowac pracujecie osob osoby osoba ludzi klienci klientow
+the is are you have for of can how much what where ok okej dziekuje there any your do does use""".split())
+
+
+def obce_slowa(n: str):
+    """Słowa z pytania, których nie ma w danych firmy (np. „psa” w „parking dla psa”)."""
+    if "pref" not in _prompt_cache:
+        f = firma()
+        zrodlo = norm(dane_dla_modelu()) + " " + " ".join(k for u in f["uslugi"] for k in u["_slowa"]) + " " + \
+            " ".join(k for i in f.get("informacje", []) for k in i["_slowa"])
+        _prompt_cache["pref"] = {w[:k] for w in re.findall(r"[a-z]{3,}", zrodlo) for k in range(3, 6)}
+    znane = _prompt_cache["pref"]
+    return [w for w in re.findall(r"[a-z]{3,}", n) if w not in PYT_STOP and w[:5] not in znane and w[:4] not in znane and not CZAS_SLOWA.match(w)]
+
+
 def szybka_odpowiedz(s, n, kandydaci, dzien):
     """Odpowiedź prosto z firma.json dla typowych pytań (cena, godziny, dojazd, parking...). None = nie wiem."""
     lang = s["lang"]
+    obce = obce_slowa(n)
+    if obce and not (GODZ_RE.search(n) and not kandydaci):
+        slowa = re.findall(r"[a-z]+", n)
+        temat = kandydaci or any(w.startswith(k) for i in firma().get("informacje", []) for k in i["_slowa"] for w in slowa)
+        log.info("szybka odpowiedź pominięta – słowa spoza danych: %s", obce[:5])
+        if temat:
+            s["_nie_wiem"] = True  # np. „parking dla psa”: słowo z danych + rzecz spoza danych -> zapytam właściciela
+        return None                # bez tematu z danych -> decyduje model (z bezpiecznikiem)
     if CENA_RE.search(n):
         if kandydaci:
             s["_sugestia"] = kandydaci[0] if len(kandydaci) == 1 else None
@@ -1180,6 +1225,10 @@ def obsluz(s, tekst: str):
     if INJ_RE.search(n):
         return dopisz_krok(s, tx(s, "inne"), przyciski_start(s), w_trakcie) + ("kod:manipulacja",)
     szybka = szybka_odpowiedz(s, n, kandydaci, dzien)
+    if s.pop("_nie_wiem", False):
+        if not w_trakcie:
+            s["etap"], s["pytanie"] = "pytanie", tekst[:300]
+        return dopisz_krok(s, tx(s, "nie_wiem"), przyciski_start(s), w_trakcie) + ("kod:spoza_danych",)
     if szybka:
         przyc = s.pop("_przyciski", None) or [tx(s, "b_umow"), tx(s, "b_cennik"), tx(s, "b_godziny")]
         return dopisz_krok(s, szybka, przyc, w_trakcie) + ("kod:dane",)

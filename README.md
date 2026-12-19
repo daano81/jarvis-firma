@@ -34,6 +34,7 @@ docker logs -f n8n-salon-1                                            # co się 
 docker exec -w /repo/serwis n8n-salon-1 python app.py tick "2026-12-22 10:00"   # test przypomnień z „udawanym” czasem
 docker exec -w /repo/serwis n8n-salon-1 python app.py wyczysc         # usuń wszystkie wizyty
 docker exec -w /repo/serwis n8n-salon-1 python app.py przyklady       # dodaj 3 przykładowe wizyty
+python3 -m unittest discover -s testy -v                              # testy logiki czatu (bez modelu)
 skrypty/wdroz-strone.sh                                               # skopiuj strona/ do ~/www/salon-demo
 ```
 `firma.json` serwis wczytuje sam po zmianie (bez restartu).
