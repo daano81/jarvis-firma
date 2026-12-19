@@ -1,0 +1,9 @@
+# Zabezpieczenie: gdyby ktoś dopisał ten katalog do ~/bin/publikuj-strony.sh,
+# to nie wolno publikować niczego poza katalogiem strona/.
+serwis/
+n8n/
+skrypty/
+firma.json
+*.md
+*.db
+*.env

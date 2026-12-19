@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Grafik – panel właściciela</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body{background:var(--tlo2)}
+  .panel{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+  .gora{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .gora h1{font-size:1.6rem;margin:0}
+  .gora .btn{margin-left:auto}
+  .logowanie{background:#fff;border:1px solid var(--linia);border-radius:var(--r);padding:24px;max-width:380px;margin:60px auto;display:flex;flex-direction:column;gap:12px}
+  .logowanie input{border:1px solid var(--linia);border-radius:12px;padding:.8em 1em;font:16px var(--bez)}
+  .blad{color:#b3261e;min-height:1.4em;margin:0}
+  .dzien{margin:26px 0 8px;font:600 1.2rem var(--szeryf);display:flex;align-items:baseline;gap:8px}
+  .dzien small{font:400 .85rem var(--bez);color:var(--szary)}
+  .wiz{background:#fff;border:1px solid var(--linia);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:86px 1fr auto;gap:4px 12px;align-items:center;margin-bottom:8px}
+  .wiz .g{font:600 1.1rem var(--szeryf);color:var(--akcent);font-variant-numeric:tabular-nums}
+  .wiz .u{font-weight:600}
+  .wiz .k{grid-column:2;color:var(--szary);font-size:.9rem}
+  .wiz .k a{color:var(--akcent)}
+  .wiz button{grid-row:1/3;grid-column:3;background:none;border:1px solid #b3261e;color:#b3261e;border-radius:999px;padding:.35em .8em;font:600 .85rem var(--bez);cursor:pointer}
+  .wiz.odw{opacity:.55}.wiz.odw .u{text-decoration:line-through}
+  .tag{font-size:.75rem;background:var(--tlo);border-radius:999px;padding:.1em .6em;margin-left:6px;color:var(--szary);font-weight:400}
+  .pusto{color:var(--szary);background:#fff;border:1px dashed var(--linia);border-radius:14px;padding:14px}
+  .przelacz{display:flex;gap:8px;flex-wrap:wrap}
+  .przelacz button{border:1px solid var(--akcent);background:#fff;color:var(--akcent);border-radius:999px;padding:.35em .9em;font:600 .85rem var(--bez);cursor:pointer}
+  .przelacz button[aria-pressed=true]{background:var(--akcent);color:#fff}
+  details{margin-top:34px;background:#fff;border:1px solid var(--linia);border-radius:14px;padding:12px 14px}
+  details li{font-size:.88rem;margin:.4em 0;white-space:pre-line}
+</style>
+</head>
+<body>
+<div class="panel">
+  <div id="ekran-logowania" class="logowanie" hidden>
+    <h1 style="font-size:1.5rem;margin:0">Panel właściciela</h1>
+    <p class="maly" style="margin:0">Podgląd grafiku wizyt. Wpisz hasło do panelu.</p>
+    <form id="forma-logowania" style="display:flex;flex-direction:column;gap:12px">
+      <label class="sr" for="haslo">Hasło</label>
+      <input id="haslo" type="password" autocomplete="current-password" placeholder="Hasło" required>
+      <button class="btn" type="submit">Zaloguj</button>
+      <p class="blad" id="blad-logowania" role="alert"></p>
+    </form>
+  </div>
+
+  <div id="ekran-grafiku" hidden>
+    <div class="gora">
+      <h1>Grafik wizyt</h1>
+      <button class="btn btn-maly btn-jasny" id="wyloguj">Wyloguj</button>
+    </div>
+    <div class="przelacz" role="group" aria-label="Zakres">
+      <button data-dni="2" aria-pressed="true">Dziś i jutro</button>
+      <button data-dni="7" aria-pressed="false">7 dni</button>
+      <button id="odswiez">Odśwież</button>
+    </div>
+    <div id="grafik"></div>
+    <details>
+      <summary>Ostatnie powiadomienia (Telegram / przypomnienia / opinie)</summary>
+      <ul id="wyslane"></ul>
+    </details>
+    <p class="maly" style="margin-top:20px">Wizyty starsze niż 30 dni są usuwane automatycznie (RODO). <span id="czas-serwera"></span></p>
+  </div>
+</div>
+<script src="/panel.js" defer></script>
+</body>
+</html>

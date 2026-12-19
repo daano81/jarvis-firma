@@ -1,0 +1,37 @@
+{
+  "id": "salonDemoPowiad01",
+  "name": "Salon demo – powiadomienia (Telegram)",
+  "active": false,
+  "isArchived": false,
+  "settings": {"executionOrder": "v1", "timezone": "Europe/Warsaw", "saveDataSuccessExecution": "none", "saveDataErrorExecution": "all", "saveManualExecutions": false},
+  "nodes": [
+    {
+      "name": "Powiadomienie z serwisu salonu",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "5a10de30-0000-4c1e-9a3b-5a10de300001",
+      "parameters": {"httpMethod": "POST", "path": "salon-demo-powiadom", "responseMode": "lastNode", "responseData": "firstEntryJson", "options": {}}
+    },
+    {
+      "name": "Sprawdź klucz i przygotuj tekst",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {"jsCode": "// Przyjmuje tylko wiadomości z serwisu salonu (wspólny klucz w nagłówku X-Salon-Klucz).\nconst KLUCZ = '__POWIADOM_KLUCZ__';\nconst j = $input.first().json;\nconst h = j.headers || {};\nif (String(h['x-salon-klucz'] || '') !== KLUCZ) throw new Error('Zły klucz');\nlet tekst = String((j.body || {}).tekst || '').slice(0, 3500);\nif (!tekst.trim()) throw new Error('Pusty tekst');\nreturn [{ json: { tekst } }];"}
+    },
+    {
+      "name": "Wyślij do właściciela (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [480, 0],
+      "webhookId": "5a10de30-0000-4c1e-9a3b-5a10de300002",
+      "parameters": {"chatId": "458040719", "text": "={{ $json.tekst }}", "additionalFields": {"appendAttribution": false, "disable_web_page_preview": true}},
+      "credentials": {"telegramApi": {"id": "jarvisTelegramBot01", "name": "Telegram – bot Jarvis"}}
+    }
+  ],
+  "connections": {
+    "Powiadomienie z serwisu salonu": {"main": [[{"node": "Sprawdź klucz i przygotuj tekst", "type": "main", "index": 0}]]},
+    "Sprawdź klucz i przygotuj tekst": {"main": [[{"node": "Wyślij do właściciela (Telegram)", "type": "main", "index": 0}]]}
+  }
+}

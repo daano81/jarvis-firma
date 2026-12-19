@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Salon Aurora – fryzjer i kosmetyczka (DEMO)</title>
+<meta name="description" content="Strona demonstracyjna: salon fryzjersko-kosmetyczny z recepcjonistką AI, która odpowiada na pytania i umawia wizyty.">
+<meta name="theme-color" content="#f6efe8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%235b2a3c'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23f6efe8' font-family='Georgia'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="pomin" href="#uslugi">Przejdź do treści</a>
+<header class="naglowek">
+  <div class="wrap naglowek-in">
+    <a class="logo" href="/" aria-label="Strona główna"><span class="logo-znak" aria-hidden="true">A</span><span data-f="nazwa">Salon Aurora</span></a>
+    <nav class="menu" aria-label="Menu">
+      <a href="#uslugi">Usługi</a><a href="#godziny">Godziny</a><a href="#dojazd">Dojazd</a>
+    </nav>
+    <button class="btn btn-maly" data-czat="Umów wizytę">Umów online</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div class="hero-tekst">
+        <p class="etykieta"><span class="kropka"></span> Recepcja AI czynna 24/7</p>
+        <h1 data-f="nazwa">Salon Aurora</h1>
+        <p class="slogan" data-f="slogan"></p>
+        <div class="hero-przyciski">
+          <button class="btn" data-czat="Umów wizytę">Umów wizytę w czacie</button>
+          <a class="btn btn-jasny" data-tel href="#">Zadzwoń</a>
+        </div>
+        <p class="hero-info">Napisz np. <em>„strzyżenie w piątek po 15”</em> – recepcjonistka sprawdzi grafik i od razu zaproponuje wolne godziny.</p>
+      </div>
+      <div class="hero-grafika" aria-hidden="true">
+        <div class="kolo k1"></div><div class="kolo k2"></div><div class="kolo k3"></div>
+        <div class="karta-demo">
+          <div class="dymek dymek-k">Ile kosztuje koloryzacja?</div>
+          <div class="dymek dymek-a">Koloryzacja: od 250 zł, ok. 120 min. Chcesz od razu umówić termin?</div>
+          <div class="dymek dymek-k">Tak, w środę rano</div>
+          <div class="chipy-demo"><span>9:00</span><span>9:30</span><span>10:00</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="uslugi" class="sekcja">
+    <div class="wrap">
+      <h2>Usługi i cennik</h2>
+      <p class="sekcja-opis" data-f="opis"></p>
+      <div class="uslugi" id="lista-uslug"></div>
+    </div>
+  </section>
+
+  <section class="sekcja sekcja-jasna">
+    <div class="wrap">
+      <h2>Umawianie bez dzwonienia</h2>
+      <ol class="kroki">
+        <li><b>Napisz w czacie</b><span>Kiedy chcesz przyjść i na jaką usługę – zwykłymi słowami.</span></li>
+        <li><b>Wybierz godzinę</b><span>Widzisz tylko naprawdę wolne terminy z grafiku salonu.</span></li>
+        <li><b>Gotowe</b><span>Dostajesz potwierdzenie z kodem wizyty, a dzień wcześniej przypomnienie.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sekcja">
+    <div class="wrap">
+      <h2>Co mówią klienci</h2>
+      <div class="opinie" id="opinie"></div>
+    </div>
+  </section>
+
+  <section class="sekcja sekcja-jasna">
+    <div class="wrap dwie">
+      <div class="karta" id="godziny">
+        <h2>Godziny otwarcia</h2>
+        <table class="godziny" id="tabela-godzin"></table>
+        <p class="maly" id="dni-zamkniete"></p>
+      </div>
+      <div class="karta" id="dojazd">
+        <h2>Dojazd</h2>
+        <p class="adres" data-f="adres"></p>
+        <p id="opis-dojazdu"></p>
+        <p id="opis-parkingu"></p>
+        <p><a class="link" id="mapa" href="#" target="_blank" rel="noopener">Pokaż na mapie →</a></p>
+        <p><a class="link" data-tel href="#"></a> · <a class="link" id="mail" href="#"></a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="stopka">
+  <div class="wrap">
+    <p class="demo-pasek"><b>DEMO – firma przykładowa.</b> Salon Aurora nie istnieje; nazwa, adres, ceny i opinie są zmyślone. Strona pokazuje działanie recepcjonisty AI.</p>
+    <p class="maly"><b>Dane osobowe (RODO):</b> imię i telefon/e-mail podane w czacie służą wyłącznie do umówienia wizyty, przypomnienia o niej i prośby o opinię. Przechowujemy je na naszym serwerze i usuwamy automatycznie 30 dni po wizycie. Czat działa na modelu AI uruchomionym na naszym serwerze – rozmowy nie trafiają do zewnętrznych firm AI. Powiadomienie o nowej wizycie trafia do właściciela przez komunikator Telegram. Możesz w każdej chwili poprosić o usunięcie danych.</p>
+    <p class="maly">© <span id="rok"></span> <span data-f="nazwa"></span> · <a class="link" href="https://jdstudio.pl" rel="noopener">wykonanie: JD Studio</a></p>
+  </div>
+</footer>
+
+<!-- Czat -->
+<button class="czat-przycisk" id="czat-otworz" aria-controls="czat" aria-expanded="false">
+  <span class="czat-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></span>
+  <span>Zapytaj lub umów</span>
+</button>
+<section class="czat" id="czat" role="dialog" aria-modal="false" aria-labelledby="czat-tytul" hidden>
+  <header class="czat-gora">
+    <span class="czat-awatar" aria-hidden="true">A</span>
+    <div><h2 id="czat-tytul">Recepcja <span data-f="nazwa"></span></h2><p>Asystent AI · odpowiada w kilka sekund</p></div>
+    <button class="czat-zamknij" id="czat-zamknij" aria-label="Zamknij czat">×</button>
+  </header>
+  <div class="czat-wiadomosci" id="czat-wiadomosci" aria-live="polite"></div>
+  <form class="czat-forma" id="czat-forma" autocomplete="off">
+    <label class="sr" for="czat-pole">Twoja wiadomość</label>
+    <input id="czat-pole" maxlength="400" placeholder="Napisz wiadomość…" enterkeyhint="send">
+    <button type="submit" aria-label="Wyślij"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z"/></svg></button>
+  </form>
+  <p class="czat-dol">Asystent AI może się pomylić – terminy sprawdza system rezerwacji salonu. Podając dane, akceptujesz informację RODO w stopce.</p>
+</section>
+
+<script src="/czat.js" defer></script>
+</body>
+</html>

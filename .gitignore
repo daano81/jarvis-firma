@@ -1,0 +1,10 @@
+# Sekrety i dane klientów NIGDY w repo
+*.env
+.env*
+*.db
+*.db-wal
+*.db-shm
+dane/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,411 @@
+{
+  "_opis": "Dane firmy. Przy nowym kliencie zmieniasz TYLKO ten plik (patrz KLONOWANIE.md). Ceny w zł, czas w minutach.",
+  "nazwa": "Salon Aurora",
+  "nazwa_dopelniacz": "Salonu Aurora",
+  "nazwa_miejscownik": "Salonie Aurora",
+  "branza": "salon fryzjersko-kosmetyczny",
+  "slogan": "Fryzjer i kosmetyczka w jednym miejscu. Spokojnie, starannie, bez pośpiechu.",
+  "opis": "Kameralny salon z dwoma fotelami i gabinetem kosmetycznym. Pracujemy na profesjonalnych kosmetykach, a przed każdą koloryzacją robimy bezpłatną konsultację.",
+  "adres": "ul. Słoneczna 12, 64-100 Leszno",
+  "telefon": "+48 600 000 000",
+  "email": "kontakt@salon-aurora.example",
+  "mapa_url": "https://www.google.com/maps/search/?api=1&query=Leszno",
+  "opinie_google_url": "https://example.com/opinie-google-salon-aurora-demo",
+  "strona_url": "https://salon.51-195-102-133.sslip.io",
+  "godziny": {
+    "pon": [
+      "09:00",
+      "18:00"
+    ],
+    "wt": [
+      "09:00",
+      "18:00"
+    ],
+    "sr": [
+      "09:00",
+      "18:00"
+    ],
+    "czw": [
+      "10:00",
+      "19:00"
+    ],
+    "pt": [
+      "09:00",
+      "18:00"
+    ],
+    "sob": [
+      "09:00",
+      "14:00"
+    ],
+    "nd": null
+  },
+  "dni_zamkniete": [
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-06"
+  ],
+  "rezerwacje": {
+    "krok_min": 30,
+    "najwczesniej_za_min": 60,
+    "najdalej_dni": 60,
+    "przerwa_miedzy_wizytami_min": 0,
+    "max_wizyt_na_kontakt": 3,
+    "przypomnienie_godzin_przed": 24,
+    "opinia_godzin_po": 2
+  },
+  "uslugi": [
+    {
+      "id": "strzyzenie-damskie",
+      "nazwa": "Strzyżenie damskie",
+      "cena": 120,
+      "czas": 60,
+      "opis": "mycie, strzyżenie, modelowanie",
+      "slowa": [
+        "strzyż",
+        "strzyz",
+        "ścię",
+        "scie",
+        "ściąć",
+        "sciac",
+        "fryzur",
+        "podcię",
+        "podcie",
+        "końcówk",
+        "koncowk",
+        "haircut",
+        "cut",
+        "damsk",
+        "kobiec",
+        "women"
+      ]
+    },
+    {
+      "id": "strzyzenie-meskie",
+      "nazwa": "Strzyżenie męskie",
+      "cena": 60,
+      "czas": 30,
+      "opis": "strzyżenie maszynką i nożyczkami, mycie",
+      "slowa": [
+        "strzyż",
+        "strzyz",
+        "ścię",
+        "scie",
+        "ściąć",
+        "sciac",
+        "fryzur",
+        "haircut",
+        "cut",
+        "męsk",
+        "mesk",
+        "facet",
+        "mężczyzn",
+        "mezczyzn",
+        "men",
+        "fade",
+        "barber"
+      ]
+    },
+    {
+      "id": "strzyzenie-dzieci",
+      "nazwa": "Strzyżenie dziecięce (do 12 lat)",
+      "cena": 45,
+      "czas": 30,
+      "opis": "dla dzieci do 12 lat",
+      "slowa": [
+        "strzyż",
+        "strzyz",
+        "ścię",
+        "scie",
+        "haircut",
+        "cut",
+        "dziec",
+        "dzieci",
+        "syn",
+        "córk",
+        "cork",
+        "child",
+        "kid"
+      ]
+    },
+    {
+      "id": "koloryzacja",
+      "nazwa": "Koloryzacja",
+      "cena": 250,
+      "cena_od": true,
+      "czas": 120,
+      "opis": "farbowanie całych włosów, cena zależy od długości",
+      "slowa": [
+        "koloryz",
+        "farb",
+        "kolor",
+        "odrost",
+        "colour",
+        "color",
+        "dye"
+      ]
+    },
+    {
+      "id": "balayage",
+      "nazwa": "Balayage / pasemka",
+      "cena": 380,
+      "cena_od": true,
+      "czas": 180,
+      "opis": "rozjaśnianie pasemek, efekt muśniętych słońcem włosów",
+      "slowa": [
+        "balayage",
+        "baleyage",
+        "baleja",
+        "pasem",
+        "rozjaśn",
+        "rozjasn",
+        "highlight",
+        "ombre",
+        "sombre"
+      ]
+    },
+    {
+      "id": "modelowanie",
+      "nazwa": "Modelowanie / upięcie",
+      "cena": 80,
+      "czas": 45,
+      "opis": "układanie włosów na okazję, upięcia",
+      "slowa": [
+        "model",
+        "upięc",
+        "upiec",
+        "układ",
+        "uklad",
+        "loki",
+        "fale",
+        "styling",
+        "blowout",
+        "wesel",
+        "ślub",
+        "slub"
+      ]
+    },
+    {
+      "id": "manicure-hybrydowy",
+      "nazwa": "Manicure hybrydowy",
+      "cena": 110,
+      "czas": 60,
+      "opis": "z usunięciem poprzedniej hybrydy",
+      "slowa": [
+        "manicure",
+        "manicur",
+        "hybryd",
+        "paznok",
+        "nails",
+        "nail"
+      ]
+    },
+    {
+      "id": "pedicure",
+      "nazwa": "Pedicure",
+      "cena": 140,
+      "czas": 75,
+      "opis": "pedicure klasyczny z malowaniem",
+      "slowa": [
+        "pedicure",
+        "pedicur",
+        "stop",
+        "stóp",
+        "feet"
+      ]
+    },
+    {
+      "id": "brwi",
+      "nazwa": "Henna i regulacja brwi",
+      "cena": 50,
+      "czas": 30,
+      "opis": "henna brwi i rzęs, regulacja",
+      "slowa": [
+        "brwi",
+        "brew",
+        "henn",
+        "rzęs",
+        "rzes",
+        "brow",
+        "lash"
+      ]
+    },
+    {
+      "id": "makijaz",
+      "nazwa": "Makijaż okolicznościowy",
+      "cena": 180,
+      "czas": 60,
+      "opis": "makijaż na wesele, studniówkę, sesję",
+      "slowa": [
+        "makijaż",
+        "makijaz",
+        "make-up",
+        "makeup",
+        "make up",
+        "mejkap"
+      ]
+    }
+  ],
+  "informacje": [
+    {
+      "temat": "Dojazd",
+      "tresc": "Jesteśmy przy ul. Słonecznej 12 w Lesznie, 5 minut pieszo od Rynku. Przystanek autobusowy „Słoneczna” (linie 2 i 5) jest 100 m od salonu.",
+      "slowa": [
+        "dojazd",
+        "dojecha",
+        "dojade",
+        "autobus",
+        "komunikac",
+        "przystan",
+        "gdzie",
+        "adres",
+        "lokalizac",
+        "where",
+        "address",
+        "directions",
+        "bus"
+      ]
+    },
+    {
+      "temat": "Parking",
+      "tresc": "Przed salonem są 3 bezpłatne miejsca parkingowe dla klientów. W okolicy jest też płatna strefa parkowania.",
+      "slowa": [
+        "parking",
+        "parkow",
+        "zaparkow",
+        "samoch",
+        "auto",
+        "park"
+      ]
+    },
+    {
+      "temat": "Płatności",
+      "tresc": "Można płacić gotówką, kartą i BLIK-iem.",
+      "slowa": [
+        "płat",
+        "plat",
+        "zapłac",
+        "zaplac",
+        "kart",
+        "blik",
+        "gotówk",
+        "gotowk",
+        "przelew",
+        "pay",
+        "card",
+        "cash"
+      ]
+    },
+    {
+      "temat": "Bony podarunkowe",
+      "tresc": "Sprzedajemy bony podarunkowe na dowolną kwotę od 50 zł, ważne 6 miesięcy.",
+      "slowa": [
+        "bon",
+        "voucher",
+        "prezent",
+        "podaru",
+        "gift"
+      ]
+    },
+    {
+      "temat": "Konsultacja",
+      "tresc": "Przed koloryzacją i balayage robimy bezpłatną konsultację (ok. 15 minut).",
+      "slowa": [
+        "konsultac",
+        "consult"
+      ]
+    },
+    {
+      "temat": "Odwoływanie wizyt",
+      "tresc": "Wizytę prosimy odwołać najpóźniej 24 godziny wcześniej, przez czat (kodem wizyty) albo telefonicznie.",
+      "slowa": [
+        "regulamin",
+        "spóźni",
+        "spozni",
+        "spóźn"
+      ]
+    },
+    {
+      "temat": "Kosmetyki",
+      "tresc": "Pracujemy na profesjonalnych kosmetykach fryzjerskich, w tym wegańskich. Część produktów można kupić w salonie.",
+      "slowa": [
+        "kosmety",
+        "produkt",
+        "wegań",
+        "wegan",
+        "szampon",
+        "odżyw",
+        "odzyw",
+        "marka",
+        "marki",
+        "products"
+      ]
+    },
+    {
+      "temat": "Dzieci",
+      "tresc": "Strzyżemy dzieci od 3. roku życia, cena do 12 lat 45 zł.",
+      "slowa": [
+        "dzieck",
+        "dzieci",
+        "dziecko",
+        "syn",
+        "córk",
+        "cork",
+        "kid",
+        "child"
+      ]
+    },
+    {
+      "temat": "Promocje",
+      "tresc": "Obecnie nie mamy stałych promocji ani rabatów.",
+      "slowa": [
+        "promoc",
+        "rabat",
+        "zniżk",
+        "znizk",
+        "taniej",
+        "discount",
+        "promo"
+      ]
+    },
+    {
+      "temat": "Dostępność",
+      "tresc": "Salon jest na parterze, bez schodów.",
+      "slowa": [
+        "wózek",
+        "wozek",
+        "schod",
+        "niepełnospr",
+        "niepelnospr",
+        "wheelchair",
+        "parter"
+      ]
+    }
+  ],
+  "opinie_na_stronie": [
+    {
+      "autor": "Kasia",
+      "tekst": "Najlepsze balayage, jakie miałam. Pani doradziła odcień i efekt jest naturalny.",
+      "gwiazdki": 5
+    },
+    {
+      "autor": "Tomek",
+      "tekst": "Szybko, konkretnie, bez czekania. Umówiłem się przez czat wieczorem.",
+      "gwiazdki": 5
+    },
+    {
+      "autor": "Ola",
+      "tekst": "Hybryda trzyma się trzy tygodnie. Miła atmosfera.",
+      "gwiazdki": 5
+    }
+  ],
+  "powiadomienia": {
+    "kanal_klienta": "demo",
+    "_kanal_klienta": "demo = wiadomości do klienta trafiają na Telegram właściciela (oznaczone DEMO); sms = SMSAPI.pl (patrz serwis/powiadomienia.py, na razie wyłączone)",
+    "pytania_do_wlasciciela": true
+  },
+  "demo_przyklady": true,
+  "_demo_przyklady": "true = gdy grafik na 3 dni jest pusty, serwis dodaje 3 przykładowe wizyty (bez przypomnień). U prawdziwego klienta: false."
+}
