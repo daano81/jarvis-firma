@@ -33,7 +33,7 @@
       const dd = new Date(dzis); dd.setDate(dd.getDate() + i);
       const iso = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
       const h = el("div", "dzien", i === 0 ? "Dziś" : i === 1 ? "Jutro" : DNI[dd.getDay()][0].toUpperCase() + DNI[dd.getDay()].slice(1));
-      h.append(el("small", null, `${DNI[dd.getDay()]}, ${dd.getDate()}.${String(dd.getMonth() + 1).padStart(2, "0")}`));
+      h.append(el("small", null, (i < 2 ? DNI[dd.getDay()] + ", " : "") + `${dd.getDate()}.${String(dd.getMonth() + 1).padStart(2, "0")}`));
       g.append(h);
       const wiz = d.wizyty.filter(w => w.start.startsWith(iso));
       if (!wiz.length) { g.append(el("div", "pusto", "Brak wizyt.")); continue; }
@@ -42,7 +42,6 @@
         r.append(el("div", "g", w.start.slice(11) + "–" + w.koniec.slice(11)));
         const u = el("div", "u", w.usluga + " · " + w.imie);
         if (w.status !== "aktywna") u.append(el("span", "tag", "odwołana"));
-        if (w.zrodlo === "przyklad") u.append(el("span", "tag", "przykład"));
         r.append(u);
         const k = el("div", "k");
         const a = el("a", null, w.kontakt); a.href = (w.kontakt.includes("@") ? "mailto:" : "tel:") + w.kontakt;
