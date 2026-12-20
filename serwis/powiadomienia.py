@@ -77,4 +77,12 @@ def do_klienta(kanal: str, kontakt: str, tresc: str) -> tuple[bool, str]:
     """
     if kanal == "sms" and kontakt.startswith("+"):
         return wyslij_sms(kontakt, tresc), "sms"
-    return telegram_wlasciciel(f"📨 DEMO – tak wyglądałaby wiadomość do klienta ({kontakt}):\n\n{tresc}"), "demo-telegram"
+    return telegram_wlasciciel(f"💬 SMS do: {ladny_numer(kontakt)}\n\n{tresc}\n\n(demo – tę wiadomość dostałby klient)"), "demo-telegram"
+
+
+def ladny_numer(kontakt: str) -> str:
+    """+48600000000 -> +48 600 000 000 (e-mail bez zmian)."""
+    if kontakt.startswith("+48") and len(kontakt) == 12 and kontakt[1:].isdigit():
+        n = kontakt[3:]
+        return f"+48 {n[:3]} {n[3:6]} {n[6:]}"
+    return kontakt

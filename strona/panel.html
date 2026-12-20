@@ -33,6 +33,18 @@
   .przelacz button[aria-pressed=true]{background:var(--akcent);color:#fff}
   details{margin-top:34px;background:#fff;border:1px solid var(--linia);border-radius:14px;padding:12px 14px}
   details li{font-size:.88rem;margin:.4em 0;white-space:pre-line}
+  .pokaz{margin-top:30px;background:#fff;border:1px solid var(--linia);border-radius:var(--r);padding:16px;box-shadow:var(--cien)}
+  .pokaz h2{font-size:1.25rem;margin:0 0 4px}
+  .pokaz label{display:block;font-size:.85rem;color:var(--szary);margin:12px 0 4px}
+  .pokaz select{width:100%;border:1px solid var(--linia);border-radius:12px;padding:.6em .8em;font:15px var(--bez);background:#fff;color:var(--tusz)}
+  .telefon{margin:14px auto 0;max-width:360px;background:#f2f2f7;border-radius:22px;padding:12px 12px 16px;border:1px solid #e3e3ea}
+  .telefon .od{text-align:center;font-size:.78rem;color:#8e8e93;margin-bottom:8px}
+  .telefon .od b{display:block;color:#1c1c1e;font-size:.9rem}
+  .dymek{background:#e5e5ea;color:#1c1c1e;border-radius:18px 18px 18px 6px;padding:.6em .9em;font-size:.93rem;line-height:1.4;max-width:88%;white-space:pre-line;word-break:break-word}
+  .pokaz .akcje{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .pokaz .akcje .btn{width:100%;font-size:.95rem;padding:.75em 1em}
+  .stan{min-height:1.4em;margin:10px 0 0;font-size:.9rem;font-weight:600;color:#1e7b3a}
+  .stan.zle{color:#b3261e}
 </style>
 </head>
 <body>
@@ -54,11 +66,30 @@
       <button class="btn btn-maly btn-jasny" id="wyloguj">Wyloguj</button>
     </div>
     <div class="przelacz" role="group" aria-label="Zakres">
-      <button data-dni="2" aria-pressed="true">Dziś i jutro</button>
+      <button data-dni="2" aria-pressed="true">Najbliższe dni</button>
       <button data-dni="7" aria-pressed="false">7 dni</button>
       <button id="odswiez">Odśwież</button>
     </div>
     <div id="grafik"></div>
+    <section class="pokaz" id="tryb-prezentacji" aria-labelledby="pokaz-tytul">
+      <h2 id="pokaz-tytul">Tryb prezentacji</h2>
+      <p class="maly" style="margin:0">Wyślij od razu wiadomość, którą automat wysyła sam (przypomnienie 24 h przed, prośba o opinię 2 h po wizycie). W demo trafia na Telegram właściciela.</p>
+      <label for="pokaz-wizyta">Wizyta</label>
+      <select id="pokaz-wizyta"></select>
+      <div class="przelacz" role="group" aria-label="Podgląd" style="margin-top:12px">
+        <button data-podglad="przypomnienie" aria-pressed="true">Przypomnienie</button>
+        <button data-podglad="opinia" aria-pressed="false">Prośba o opinię</button>
+      </div>
+      <div class="telefon" aria-label="Podgląd SMS-a do klienta">
+        <div class="od"><b id="pokaz-numer"></b>SMS do klienta · podgląd</div>
+        <div class="dymek" id="pokaz-tresc"></div>
+      </div>
+      <div class="akcje">
+        <button class="btn" id="wyslij-przypomnienie">Wyślij przypomnienie teraz</button>
+        <button class="btn btn-jasny" id="wyslij-opinie">Wyślij prośbę o opinię teraz</button>
+      </div>
+      <p class="stan" id="pokaz-stan" role="status"></p>
+    </section>
     <details>
       <summary>Ostatnie powiadomienia (Telegram / przypomnienia / opinie)</summary>
       <ul id="wyslane"></ul>

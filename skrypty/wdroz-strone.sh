@@ -5,5 +5,5 @@ set -euo pipefail
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 CEL=${1:-$HOME/www/salon-demo}
 mkdir -p "$CEL"
-rsync -a --delete "$DIR/strona/" "$CEL/"
+rsync -a --delete --exclude /film/ "$DIR/strona/" "$CEL/"   # film/ = nagrania pokazowe (poza repo)
 echo "Strona skopiowana do $CEL"

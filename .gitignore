@@ -8,3 +8,6 @@ dane/
 __pycache__/
 *.pyc
 .DS_Store
+film/
+*.mp4
+*.webm

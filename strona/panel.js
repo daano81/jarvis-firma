@@ -1,4 +1,4 @@
-// Panel właściciela: lista wizyt na dziś/jutro (lub 7 dni) i odwoływanie. Hasło trzymamy tylko w sessionStorage.
+// Panel właściciela: lista wizyt (najbliższe dni otwarte lub 7 dni), odwoływanie i tryb prezentacji (wyślij teraz). Hasło trzymamy tylko w sessionStorage.
 (() => {
   const $ = s => document.querySelector(s);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -15,28 +15,65 @@
     $("#ekran-grafiku").hidden = true; $("#ekran-logowania").hidden = false;
     $("#blad-logowania").textContent = blad || ""; $("#haslo").focus();
   }
-  async function wczytaj() {
+  async function wczytaj(cicho) {
     try {
       const d = await api("/api/panel/wizyty?dni=" + dni);
       $("#ekran-logowania").hidden = true; $("#ekran-grafiku").hidden = false;
       rysuj(d);
     } catch (e) {
       if (e.auth) { sessionStorage.removeItem("salon-panel"); token = ""; pokazLogowanie(e.message); }
-      else $("#grafik").textContent = "Nie udało się wczytać grafiku. Spróbuj odświeżyć.";
+      else if (!cicho) $("#grafik").textContent = "Nie udało się wczytać grafiku. Spróbuj odświeżyć.";
     }
   }
+  const SKR = ["nd", "pon", "wt", "śr", "czw", "pt", "sob"];
+  const krotko = iso => { const dd = new Date(iso + "T00:00"); return `${SKR[dd.getDay()]} ${dd.getDate()}.${String(dd.getMonth() + 1).padStart(2, "0")}`; };
+  const numer = k => /^\+48\d{9}$/.test(k) ? `+48 ${k.slice(3, 6)} ${k.slice(6, 9)} ${k.slice(9)}` : k;
+  let wizytyPokaz = [], wybrana = null, rodzaj = "przypomnienie";
+
+  function rysujPokaz() {
+    const sel = $("#pokaz-wizyta"), poprz = wybrana;
+    sel.textContent = "";
+    wizytyPokaz.forEach(w => { const o = el("option", null, `${krotko(w.start.slice(0, 10))} ${w.start.slice(11)} · ${w.imie} · ${w.usluga}`); o.value = w.id; sel.append(o); });
+    const prawdziwe = wizytyPokaz.filter(w => w.zrodlo !== "przyklad").sort((a, b) => b.id - a.id);
+    wybrana = wizytyPokaz.some(w => w.id === poprz) ? poprz : (prawdziwe[0] || wizytyPokaz[0] || {}).id ?? null;
+    if (wybrana != null) sel.value = wybrana;
+    $("#tryb-prezentacji").hidden = !wizytyPokaz.length;
+    pokazPodglad();
+  }
+  function pokazPodglad() {
+    const w = wizytyPokaz.find(x => x.id === wybrana);
+    $("#pokaz-numer").textContent = w ? numer(w.kontakt) : "";
+    $("#pokaz-tresc").textContent = w ? w.podglad[rodzaj] : "";
+    document.querySelectorAll("[data-podglad]").forEach(b => b.setAttribute("aria-pressed", b.dataset.podglad === rodzaj));
+  }
+  async function wyslijTeraz(typ, b) {
+    rodzaj = typ; pokazPodglad();
+    const stan = $("#pokaz-stan"); stan.className = "stan"; stan.textContent = "Wysyłam…"; b.disabled = true;
+    try {
+      const j = await api("/api/panel/wyslij-teraz", { method: "POST", body: JSON.stringify({ id: wybrana, typ }) });
+      stan.textContent = j.ok ? "✓ Wysłano – klient dostałby tego SMS-a (w demo: Telegram właściciela)." : "Nie udało się wysłać (powiadomienia wyłączone?).";
+      if (!j.ok) stan.className = "stan zle";
+    } catch (e) { stan.className = "stan zle"; stan.textContent = e.message; }
+    b.disabled = false; wczytaj(true);
+  }
+  $("#pokaz-wizyta").addEventListener("change", e => { wybrana = +e.target.value; $("#pokaz-stan").textContent = ""; pokazPodglad(); });
+  document.querySelectorAll("[data-podglad]").forEach(b => b.addEventListener("click", () => { rodzaj = b.dataset.podglad; pokazPodglad(); }));
+  $("#wyslij-przypomnienie").addEventListener("click", e => wyslijTeraz("przypomnienie", e.currentTarget));
+  $("#wyslij-opinie").addEventListener("click", e => wyslijTeraz("opinia", e.currentTarget));
+
   function rysuj(d) {
     const g = $("#grafik"); g.textContent = "";
-    const [dzisData] = d.teraz.split(" ");
-    const dzis = new Date(dzisData + "T00:00");
-    for (let i = 0; i < dni; i++) {
-      const dd = new Date(dzis); dd.setDate(dd.getDate() + i);
-      const iso = dd.getFullYear() + "-" + String(dd.getMonth() + 1).padStart(2, "0") + "-" + String(dd.getDate()).padStart(2, "0");
-      const h = el("div", "dzien", i === 0 ? "Dziś" : i === 1 ? "Jutro" : DNI[dd.getDay()][0].toUpperCase() + DNI[dd.getDay()].slice(1));
-      h.append(el("small", null, (i < 2 ? DNI[dd.getDay()] + ", " : "") + `${dd.getDate()}.${String(dd.getMonth() + 1).padStart(2, "0")}`));
+    const dzisIso = d.teraz.split(" ")[0];
+    const jutro = new Date(dzisIso + "T00:00"); jutro.setDate(jutro.getDate() + 1);
+    const jutroIso = jutro.getFullYear() + "-" + String(jutro.getMonth() + 1).padStart(2, "0") + "-" + String(jutro.getDate()).padStart(2, "0");
+    d.dni.forEach(dz => {
+      const iso = dz.data, dd = new Date(iso + "T00:00");
+      const nazwa = DNI[dd.getDay()];
+      const h = el("div", "dzien", iso === dzisIso ? "Dziś" : iso === jutroIso ? "Jutro" : nazwa[0].toUpperCase() + nazwa.slice(1));
+      h.append(el("small", null, (iso === dzisIso || iso === jutroIso ? nazwa + ", " : "") + `${dd.getDate()}.${String(dd.getMonth() + 1).padStart(2, "0")}`));
       g.append(h);
       const wiz = d.wizyty.filter(w => w.start.startsWith(iso));
-      if (!wiz.length) { g.append(el("div", "pusto", "Brak wizyt.")); continue; }
+      if (!wiz.length) { g.append(el("div", "pusto", dz.zamkniete ? "Salon zamknięty." : "Brak wizyt.")); return; }
       wiz.forEach(w => {
         const r = el("div", "wiz" + (w.status !== "aktywna" ? " odw" : ""));
         r.append(el("div", "g", w.start.slice(11) + "–" + w.koniec.slice(11)));
@@ -59,7 +96,9 @@
         }
         g.append(r);
       });
-    }
+    });
+    wizytyPokaz = d.wizyty.filter(w => w.status === "aktywna");
+    rysujPokaz();
     const ul = $("#wyslane"); ul.textContent = "";
     d.wyslane.forEach(w => ul.append(el("li", null, `${w.czas} · ${w.typ} · ${w.kanal}${w.ok ? "" : " (nie wysłano)"}\n${w.tresc}`)));
     if (!d.wyslane.length) ul.append(el("li", null, "Brak."));

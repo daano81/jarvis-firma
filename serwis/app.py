@@ -6,7 +6,7 @@ na pytania z danych firmy. Daty, wolne terminy, zapis i odwołania liczy KOD pon
 
 Uruchomienie:  python app.py                     (serwer HTTP na :8080 + harmonogram)
                python app.py tick "2026-12-22 10:00"   (jednorazowo: przypomnienia/opinie/sprzątanie z podanym "teraz")
-               python app.py przyklady           (dodaje 3 przykładowe wizyty)
+               python app.py przyklady           (odświeża przykładowe wizyty na 2 najbliższe dni otwarte)
                python app.py wyczysc             (usuwa wszystkie wizyty i historię wysyłek)
 """
 import json
@@ -1326,13 +1326,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.autoryzacja():
                     return
                 od = teraz().date()
-                dni = max(1, min(14, int(params.get("dni", "2"))))
+                dni = dni_panelu(max(1, min(14, int(params.get("dni", "2")))), od)
+                do = date.fromisoformat(dni[-1]["data"]) + timedelta(days=1)
                 with db() as c:
-                    rows = c.execute("SELECT id,kod,usluga,cena,start,koniec,imie,kontakt,status,zrodlo,przypomnienie,opinia "
+                    rows = c.execute("SELECT id,kod,usluga,cena,start,koniec,imie,kontakt,status,zrodlo,przypomnienie,opinia,utworzono "
                                      "FROM wizyty WHERE start>=? AND start<? ORDER BY start",
-                                     (od.isoformat(), (od + timedelta(days=dni)).isoformat())).fetchall()
+                                     (od.isoformat(), do.isoformat())).fetchall()
                     wysl = c.execute("SELECT czas,typ,kanal,tresc,ok FROM wyslane ORDER BY id DESC LIMIT 15").fetchall()
-                return self.odpowiedz(200, {"teraz": dt_txt(teraz()), "wizyty": [dict(r) for r in rows],
+                wizyty = [dict(r) for r in rows]
+                for w in wizyty:
+                    w["podglad"] = podglad_wiadomosci(w)
+                return self.odpowiedz(200, {"teraz": dt_txt(teraz()), "dni": dni, "wizyty": wizyty,
                                             "wyslane": [dict(r) for r in wysl]})
             return self.odpowiedz(404, {"blad": "nie ma"})
         except Exception as e:  # noqa: BLE001
@@ -1349,6 +1353,16 @@ class Handler(BaseHTTPRequestHandler):
                 d = self.cialo()
                 w = odwolaj_wizyte(wid=int(d.get("id", 0)), kto="salon")
                 return self.odpowiedz(200 if w else 404, {"ok": bool(w)})
+            if self.path == "/api/panel/wyslij-teraz":
+                if not self.autoryzacja():
+                    return
+                if przekroczony("pokaz", (10, 600)):
+                    return self.odpowiedz(429, {"blad": "Za dużo wysyłek naraz. Spróbuj za kilka minut."})
+                d = self.cialo()
+                wynik = wyslij_teraz(int(d.get("id", 0)), str(d.get("typ", "")))
+                if not wynik:
+                    return self.odpowiedz(404, {"ok": False, "blad": "Nie ma takiej wizyty"})
+                return self.odpowiedz(200, {"ok": wynik[0], "tresc": wynik[1]})
             return self.odpowiedz(404, {"blad": "nie ma"})
         except Exception as e:  # noqa: BLE001
             log.exception("POST błąd: %s", e)
@@ -1389,6 +1403,40 @@ class Handler(BaseHTTPRequestHandler):
         return self.odpowiedz(200, {"odpowiedz": odp, "przyciski": przyc[:12], "ms": ms})
 
 
+# ----------------------------------------------------------------------------- wiadomości do klienta
+def tresc_przypomnienia(w, f=None) -> str:
+    """Treść przypomnienia (24 h przed). Ta sama dla automatu i przycisku „Wyślij teraz”."""
+    f = f or firma()
+    st = txt_dt(w["start"])
+    return (f"{f['nazwa']}: przypominamy o wizycie {fmt_dzien(st.date())} o {st:%H:%M} – {w['usluga']}. "
+            f"Adres: {f['adres']}. Jeśli nie możesz przyjść, odwołaj w czacie (kod {w['kod']}) lub zadzwoń: {f['telefon']}.")
+
+
+def tresc_opinii(f=None) -> str:
+    """Treść prośby o opinię (2 h po wizycie). Ta sama dla automatu i przycisku „Wyślij teraz”."""
+    f = f or firma()
+    return (f"Dziękujemy za wizytę w {f.get('nazwa_miejscownik', f['nazwa'])}! Jeśli było miło, zostaw nam proszę opinię w Google – "
+            f"to bardzo pomaga małej firmie: {f['opinie_google_url']}")
+
+
+def podglad_wiadomosci(w) -> dict:
+    return {"przypomnienie": tresc_przypomnienia(w), "opinia": tresc_opinii()}
+
+
+def wyslij_teraz(wid: int, typ: str):
+    """Tryb prezentacji: wysyła od razu przypomnienie albo prośbę o opinię (tą samą drogą co automat).
+    Nie zmienia znaczników automatu (kolumny przypomnienie/opinia). Zwraca (ok, tresc) albo None."""
+    if typ not in ("przypomnienie", "opinia"):
+        return None
+    with db() as c:
+        w = c.execute("SELECT * FROM wizyty WHERE id=?", (wid,)).fetchone()
+    if not w:
+        return None
+    w = dict(w)
+    tresc = tresc_przypomnienia(w) if typ == "przypomnienie" else tresc_opinii()
+    return do_klienta(w, typ + " (pokaz)", tresc), tresc
+
+
 # ----------------------------------------------------------------------------- harmonogram
 def tick(now: datetime):
     """Przypomnienia, prośby o opinię i sprzątanie (RODO). Wołane co minutę."""
@@ -1406,8 +1454,7 @@ def tick(now: datetime):
         if st - txt_dt(w["utworzono"]) < timedelta(hours=12):
             stan = "pominiete (zapis <12 h przed)"
         else:
-            tresc = (f"{f['nazwa']}: przypominamy o wizycie {fmt_dzien(st.date())} o {st:%H:%M} – {w['usluga']}. "
-                     f"Adres: {f['adres']}. Jeśli nie możesz przyjść, odwołaj w czacie (kod {w['kod']}) lub zadzwoń: {f['telefon']}.")
+            tresc = tresc_przypomnienia(w, f)
             stan = "wyslane" if do_klienta(w, "przypomnienie", tresc) else "blad/wylaczone"
             wynik["przypomnienia"] += 1
         with db() as c:
@@ -1418,18 +1465,13 @@ def tick(now: datetime):
         if txt_dt(w["koniec"]) < now - timedelta(days=3):
             stan = "pominiete (za stara)"
         else:
-            tresc = (f"Dziękujemy za wizytę w {f.get('nazwa_miejscownik', f['nazwa'])}! Jeśli było miło, zostaw nam proszę opinię w Google – "
-                     f"to bardzo pomaga małej firmie: {f['opinie_google_url']}")
+            tresc = tresc_opinii(f)
             stan = "wyslane" if do_klienta(w, "opinia", tresc) else "blad/wylaczone"
             wynik["opinie"] += 1
         with db() as c:
             c.execute("UPDATE wizyty SET opinia=? WHERE id=?", (f"{dt_txt(now)} {stan}", w["id"]))
-    if f.get("demo_przyklady") and not _teraz_override:
-        with db() as c:
-            ile = c.execute("SELECT COUNT(*) FROM wizyty WHERE status='aktywna' AND start>? AND start<?",
-                            (dt_txt(now), dt_txt(now + timedelta(days=3)))).fetchone()[0]
-        if ile == 0:
-            wynik["przyklady"] = przyklady()
+    if f.get("demo_przyklady") and not _teraz_override and potrzebne_przyklady(now):
+        wynik["przyklady"] = odswiez_przyklady(now)
     granica = dt_txt(now - timedelta(days=RODO_DNI))
     with db() as c:
         wynik["usuniete"] = c.execute("DELETE FROM wizyty WHERE koniec<?", (granica,)).rowcount
@@ -1453,20 +1495,98 @@ def harmonogram():
         time.sleep(60)
 
 
-def przyklady():
-    """Dodaje kilka przykładowych wizyt (żeby grafik nie był pusty)."""
-    dzis = teraz().date()
-    plan = [("strzyzenie-damskie", 1, 10 * 60, "Marta (przykład)"), ("manicure-hybrydowy", 1, 13 * 60, "Ewa (przykład)"),
-            ("koloryzacja", 2, 11 * 60, "Joanna (przykład)")]
+# Wizyty przykładowe (tryb demo): zawsze kilka na najbliższe 2 dni otwarte. Fikcyjne numery – każdy inny,
+# żeby nie wchodziły w limit wizyt na kontakt (np. gdy ktoś w demo poda 600 000 000).
+PRZYKLADY = [  # (dzień 0/1, usługa, preferowany start: minuty od otwarcia, imię, kontakt)
+    (0, "strzyzenie-damskie", 60, "Marta (przykład)", "+48500100201"),
+    (0, "manicure-hybrydowy", 240, "Ewa (przykład)", "+48500100202"),
+    (1, "koloryzacja", 120, "Joanna (przykład)", "+48500100203"),
+    (1, "strzyzenie-meskie", 300, "Piotr (przykład)", "+48500100204"),
+]
+_przyklady_dzien = [None]
+
+
+def dni_przykladow(now: datetime, ile=2):
+    """Dziś i jutro – a gdy salon zamknięty (niedziela, święta), najbliższe dni otwarte."""
+    dni, d = [], now.date()
+    for _ in range(30):
+        if godziny_dnia(d):
+            dni.append(d)
+            if len(dni) == ile:
+                break
+        d += timedelta(days=1)
+    return dni
+
+
+def potrzebne_przyklady(now: datetime) -> bool:
+    if _przyklady_dzien[0] != now.date():
+        return True   # start serwisu albo nowy dzień
+    dni = dni_przykladow(now)
+    if not dni:
+        return False
+    with db() as c:
+        ile = c.execute("SELECT COUNT(*) FROM wizyty WHERE zrodlo='przyklad' AND status='aktywna' AND start>=? AND start<?",
+                        (dni[0].isoformat(), (dni[-1] + timedelta(days=1)).isoformat())).fetchone()[0]
+    return ile == 0
+
+
+def odswiez_przyklady(now: datetime = None) -> int:
+    """Usuwa stare wizyty przykładowe i dodaje świeże (w godzinach otwarcia, bez nakładania na prawdziwe wizyty).
+    Prawdziwych wizyt nie rusza. Zwraca liczbę dodanych."""
+    now = now or teraz()
+    dni = dni_przykladow(now)
+    krok = firma()["rezerwacje"]["krok_min"]
     dodane = 0
-    for uid, plus, start, imie in plan:
-        d = dzis + timedelta(days=plus)
-        while not godziny_dnia(d):
-            d += timedelta(days=1)
-        u = usluga_po_id(uid)
-        w, _ = zapisz_wizyte(u, datetime.combine(d, datetime.min.time()) + timedelta(minutes=start), imie, "+48600000000", "przyklad")
-        dodane += bool(w)
+    with _db_lock, db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            c.execute("DELETE FROM wizyty WHERE zrodlo='przyklad'")
+            for nr, uid, pref, imie, kontakt in PRZYKLADY:
+                if nr >= len(dni):
+                    continue
+                d, u = dni[nr], usluga_po_id(uid)
+                g0, g1 = godziny_dnia(d)
+                kandydaci = sorted(range(g0, g1 - u["czas"] + 1, krok), key=lambda t: (abs(t - (g0 + pref)), t))
+                for t in kandydaci:
+                    start = datetime.combine(d, datetime.min.time()) + timedelta(minutes=t)
+                    koniec = start + timedelta(minutes=u["czas"])
+                    if zajete(c, start, koniec):
+                        continue
+                    c.execute("INSERT INTO wizyty(kod,usluga_id,usluga,cena,start,koniec,imie,kontakt,zrodlo,utworzono) "
+                              "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                              (nowy_kod(c), u["id"], u["nazwa"], cena_txt(u), dt_txt(start), dt_txt(koniec), imie, kontakt,
+                               "przyklad", dt_txt(now)))
+                    dodane += 1
+                    break
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK")
+            raise
+    _przyklady_dzien[0] = now.date()
     return dodane
+
+
+def przyklady():
+    """Zgodność wstecz (python app.py przyklady)."""
+    return odswiez_przyklady()
+
+
+def dni_panelu(ile: int, dzis: date):
+    """Dni do pokazania w panelu. ile=2: dziś + najbliższe dni otwarte (razem 2 otwarte), żeby panel nie był pusty
+    w niedzielę i święta. Inaczej: kolejne `ile` dni kalendarzowych."""
+    if ile != 2:
+        dni = [dzis + timedelta(days=i) for i in range(ile)]
+    else:
+        dni, d = [dzis], dzis
+        otwarte = 1 if godziny_dnia(dzis) else 0
+        for _ in range(30):
+            if otwarte >= 2:
+                break
+            d += timedelta(days=1)
+            if godziny_dnia(d):
+                dni.append(d)
+                otwarte += 1
+    return [{"data": d.isoformat(), "zamkniete": not godziny_dnia(d)} for d in dni]
 
 
 def main():

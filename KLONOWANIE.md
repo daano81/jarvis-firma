@@ -62,8 +62,9 @@ Dla prawdziwego klienta **osobny bot** (nie bot Jarvis Jakuba):
 2. Chat id klienta: `https://api.telegram.org/bot<TOKEN>/getUpdates` → `chat.id`.
 3. W n8n (edytor przez tunel SSH) dodaj credential Telegram z tym tokenem.
 4. Skopiuj `n8n/salon-demo-powiadomienia.json` → `n8n/NAZWA-powiadomienia.json` i zmień: `id` (np. `NAZWAPowiad01`),
-   `name` („NAZWA – powiadomienia (Telegram)”), `path` (`NAZWA-powiadom`), oba `webhookId` (nowe UUID), `chatId`,
+   `name` („NAZWA – powiadomienia (Telegram)”), `path` (`NAZWA-powiadom`), oba `webhookId` (nowe UUID),
    `credentials.telegramApi` (id i nazwa nowego credentiala).
+   `chatId` zostaje jako `__TELEGRAM_CHAT_ID__` – wpisz chat id do pliku env: `echo 'TELEGRAM_CHAT_ID=…' >> ~/.config/jd/klient-NAZWA.env`.
 5. Import: w `skrypty/zainstaluj-n8n.sh` podmień nazwę pliku JSON i id, potem `skrypty/zainstaluj-n8n.sh ~/.config/jd/klient-NAZWA.env`.
 6. Test: `docker exec -w /repo/serwis -e POWIADOMIENIA=1 n8n-salon-NAZWA-1 python -c "import powiadomienia; print(powiadomienia.telegram_wlasciciel('TEST'))"` → `True`.
 

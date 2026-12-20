@@ -26,7 +26,7 @@
       "typeVersion": 1.2,
       "position": [480, 0],
       "webhookId": "5a10de30-0000-4c1e-9a3b-5a10de300002",
-      "parameters": {"chatId": "458040719", "text": "={{ $json.tekst }}", "additionalFields": {"appendAttribution": false, "disable_web_page_preview": true}},
+      "parameters": {"chatId": "__TELEGRAM_CHAT_ID__", "text": "={{ $json.tekst }}", "additionalFields": {"appendAttribution": false, "disable_web_page_preview": true}},
       "credentials": {"telegramApi": {"id": "jarvisTelegramBot01", "name": "Telegram – bot Jarvis"}}
     }
   ],
