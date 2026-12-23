@@ -42,7 +42,8 @@ warsztaty. Właściciel nie odbiera telefonu w trakcie pracy – recepcjonista A
                       ├─ KOD: daty, wolne terminy, zapis, odwołania, limity      ◄── firma.json (dane firmy)
                       ├─ KOD: typowe pytania (cena, godziny, dojazd…) z danych
                       └─ AI (ollama, gemma3:4b, lokalnie): rozumie trudniejsze pytania;
-                         bezpiecznik odrzuca odpowiedzi spoza danych → „zapytam właściciela”
+                         bezpiecznik odrzuca odpowiedzi spoza danych → „zapytam właściciela”;
+                         model wczytuje się dopiero, gdy klient otworzy czat, i po 5 min bez pytań zwalnia pamięć
                       │
                       ▼
                  n8n (workflow „powiadomienia”) ──► Telegram właściciela

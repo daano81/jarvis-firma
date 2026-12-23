@@ -42,7 +42,11 @@ LIMIT_IP = (30, 600)         # 30 wiadomości na 10 min z jednego IP
 LIMIT_SESJA = (60, 3600)     # 60 wiadomości na godzinę w jednej rozmowie
 LIMIT_REZ_IP = (4, 86400)    # 4 rezerwacje na dobę z jednego IP
 MAX_KOLEJKA_LLM = 3          # ile rozmów może czekać na model (więcej = odpowiedź zapasowa)
-LIMIT_MODELU_S = float(os.environ.get("LIMIT_MODELU_S", "9"))  # po tylu sekundach nie czekamy na model
+# Po przerwie model wczytuje się 20–60 s. Jedno zapytanie strony czeka najwyżej LIMIT_MODELU_S (przeglądarki zrywają po ok. 60 s),
+# potem strona dopytuje o tę samą odpowiedź, razem do LIMIT_RAZEM_S. Dopiero potem odpowiedź zapasowa.
+LIMIT_MODELU_S = float(os.environ.get("LIMIT_MODELU_S", "25"))
+LIMIT_RAZEM_S = float(os.environ.get("LIMIT_RAZEM_S", "120"))
+TRZYMAJ_MODEL_S = 300        # tyle sekund po ostatnim pytaniu model zostaje w pamięci, potem ją zwalnia
 RODO_DNI = 30                # wizyty starsze niż tyle dni są usuwane
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -527,7 +531,8 @@ def opis_wizyty(w, lang="pl"):
 _prompt_cache = {}
 _llm_lock = threading.Lock()
 _llm_czeka = [0]
-_llm_ostatnio = [0.0]
+_llm_ostatnio = [0.0]        # kiedy model ostatnio odpowiedział
+_rozgrzewka_start = [0.0]    # kiedy ostatnio zaczęto rozgrzewkę
 
 
 def dane_dla_modelu() -> str:
@@ -584,7 +589,7 @@ def oczysc_dla_modelu(t: str) -> str:
 
 
 def ollama_generate(prompt, num_predict, stream=False, timeout=40):
-    body = json.dumps({"model": MODEL, "raw": True, "stream": stream, "prompt": prompt, "keep_alive": "24h",
+    body = json.dumps({"model": MODEL, "raw": True, "stream": stream, "prompt": prompt, "keep_alive": TRZYMAJ_MODEL_S,
                        "options": {"num_predict": num_predict, "temperature": 0.1, "top_p": 0.9,
                                    "num_ctx": 4096, "stop": ["<end_of_turn>", "<start_of_turn>", "Klient:", "<<<"]}}).encode()
     return urllib.request.urlopen(urllib.request.Request(OLLAMA + "/api/generate", body, {"Content-Type": "application/json"}), timeout=timeout)
@@ -601,6 +606,18 @@ def rozgrzej():
             log.info("rozgrzewka modelu: %.1f s", time.time() - t)
         except Exception as e:  # noqa: BLE001
             log.warning("rozgrzewka nieudana: %s", e)
+
+
+def rozgrzej_dla_klienta() -> bool:
+    """Klient otworzył czat: wczytaj model w tle, zanim zada pytanie. Tylko gdy model mógł już zwolnić pamięć
+    i najwyżej raz na 2 minuty. Bez klientów nic nie odpytuje modelu."""
+    t = time.time()
+    with _limity_lock:
+        if t - _llm_ostatnio[0] < TRZYMAJ_MODEL_S - 30 or t - _rozgrzewka_start[0] < 120 or _llm_czeka[0]:
+            return False
+        _rozgrzewka_start[0] = t
+    threading.Thread(target=rozgrzej, daemon=True).start()
+    return True
 
 
 def _model_watek(tekst, wynik, gotowe):
@@ -622,24 +639,40 @@ def _model_watek(tekst, wynik, gotowe):
                         if ch.get("done"):
                             break
                 wynik["out"] = out
+                _llm_ostatnio[0] = time.time()
             except Exception as e:  # noqa: BLE001
                 log.warning("model: błąd %s", e)
                 wynik["blad"] = True
-            finally:
-                _llm_ostatnio[0] = time.time()
     finally:
         _llm_czeka[0] -= 1
         gotowe.set()
 
 
+class ModelJeszczeMysli(Exception):
+    """Odpowiedź modelu nie jest jeszcze gotowa – strona ma dopytać tą samą wiadomością."""
+
+
+_w_toku = {}                 # wiadomość -> (początek, wynik, gotowe); odpowiedź zależy tylko od wiadomości i danych firmy
+_w_toku_lock = threading.Lock()
+
+
 def zapytaj_model(tekst: str):
     """Zwraca (kategoria, odpowiedz|None). Kategoria: pytanie/rezerwacja/odwolanie/inne/zajety/blad/limit_czasu."""
-    if _llm_czeka[0] >= MAX_KOLEJKA_LLM:
-        return "zajety", None
-    wynik, gotowe = {}, threading.Event()
-    threading.Thread(target=_model_watek, args=(tekst, wynik, gotowe), daemon=True).start()
+    with _w_toku_lock:
+        for k in [k for k, v in _w_toku.items() if time.time() - v[0] > LIMIT_RAZEM_S + 60]:
+            del _w_toku[k]
+        if tekst not in _w_toku:
+            if _llm_czeka[0] >= MAX_KOLEJKA_LLM:
+                return "zajety", None
+            _w_toku[tekst] = (time.time(), {}, threading.Event())
+            threading.Thread(target=_model_watek, args=(tekst, *_w_toku[tekst][1:]), daemon=True).start()
+        poczatek, wynik, gotowe = _w_toku[tekst]
     if not gotowe.wait(LIMIT_MODELU_S):
+        if time.time() - poczatek < LIMIT_RAZEM_S:
+            raise ModelJeszczeMysli
         return "limit_czasu", None
+    with _w_toku_lock:
+        _w_toku.pop(tekst, None)
     if wynik.get("blad"):
         return "blad", None
     out = wynik.get("out", "")
@@ -734,6 +767,7 @@ T = {
         "zajety": "Mam teraz bardzo dużo rozmów naraz. Spróbuj proszę za chwilę albo zadzwoń: {tel}.",
         "blad": "Przepraszam, mam chwilowy problem z odpowiedzią. Spróbuj za moment albo zadzwoń: {tel}.",
         "za_dlugo": "Wiadomość jest za długa – napisz proszę krócej (do {n} znaków).",
+        "mysle": "Chwilę myślę, zaraz odpowiem…",
         "limit_wiad": "Za dużo wiadomości w krótkim czasie. Spróbuj proszę za kilka minut.",
         "wracajac": "\n\nWracając do rezerwacji: {krok}",
         "cennik": "Nasz cennik:\n{lista}",
@@ -782,6 +816,7 @@ T = {
         "zajety": "I'm handling a lot of conversations right now. Please try again in a moment or call: {tel}.",
         "blad": "Sorry, I have a temporary problem. Please try again in a moment or call: {tel}.",
         "za_dlugo": "Your message is too long – please keep it under {n} characters.",
+        "mysle": "One moment, I’m thinking…",
         "limit_wiad": "Too many messages in a short time. Please try again in a few minutes.",
         "wracajac": "\n\nBack to your booking: {krok}",
         "cennik": "Our prices:\n{lista}",
@@ -1381,6 +1416,7 @@ class Handler(BaseHTTPRequestHandler):
         s = sesja(sid)
         s["ip"] = self.ip()
         if d.get("start"):
+            rozgrzej_dla_klienta()
             return self.odpowiedz(200, {"odpowiedz": tx(s, "powitanie"), "przyciski": przyciski_start(s)})
         if not tekst:
             return self.odpowiedz(400, {"blad": "pusta wiadomość"})
@@ -1391,6 +1427,9 @@ class Handler(BaseHTTPRequestHandler):
         with s.setdefault("_lock", threading.Lock()):
             try:
                 odp, przyc, sciezka = obsluz(s, tekst)
+            except ModelJeszczeMysli:
+                log.info("czat %s: model jeszcze myśli, strona dopyta", sid[:6])
+                return self.odpowiedz(200, {"czekaj": True, "odpowiedz": tx(s, "mysle"), "przyciski": []})
             except Exception as e:  # noqa: BLE001
                 log.exception("czat błąd: %s", e)
                 reset_rez(s)
@@ -1487,11 +1526,6 @@ def harmonogram():
                 log.info("harmonogram: %s", w)
         except Exception as e:  # noqa: BLE001
             log.exception("harmonogram błąd: %s", e)
-        try:
-            if time.time() - _llm_ostatnio[0] > 240 and _llm_czeka[0] == 0:
-                rozgrzej()
-        except Exception:  # noqa: BLE001
-            pass
         time.sleep(60)
 
 
@@ -1609,7 +1643,6 @@ def main():
         return
     if not PANEL_TOKEN or len(PANEL_TOKEN) < 16:
         log.error("Brak PANEL_TOKEN (min. 16 znaków) – panel właściciela będzie niedostępny")
-    threading.Thread(target=rozgrzej, daemon=True).start()
     threading.Thread(target=harmonogram, daemon=True).start()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True

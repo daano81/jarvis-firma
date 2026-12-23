@@ -75,12 +75,16 @@
     zajety = true; forma.querySelector("button").disabled = true;
     chipy(null); dodaj(tekst, "k"); pole.value = "";
     const p = el("div", "w w-a pisze"); p.append(el("i"), el("i"), el("i")); lista.append(p); przewin();
+    // model po przerwie wczytuje się kilkanaście–kilkadziesiąt sekund – dajemy znać, że odpowiedź będzie
+    const dluzej = setTimeout(() => { p.className = "w w-a"; p.textContent = "Chwilę myślę, zaraz odpowiem…"; przewin(); }, 5000);
     try {
-      const j = await api({ tekst });
+      let j = await api({ tekst });
+      for (let i = 0; j.czekaj && i < 6; i++) j = await api({ tekst });   // model się wczytuje – dopytujemy o tę samą odpowiedź
       p.remove(); dodaj(j.odpowiedz, "a"); chipy(j.przyciski);
     } catch (e) {
       p.remove(); dodaj("Przepraszam, nie udało się połączyć. Spróbuj ponownie za chwilę.", "a");
     } finally {
+      clearTimeout(dluzej);
       zajety = false; forma.querySelector("button").disabled = false;
       if (matchMedia("(min-width:521px)").matches) pole.focus();
     }

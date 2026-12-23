@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from datetime import date, datetime
+from unittest import mock
 
 KATALOG = os.path.dirname(os.path.abspath(__file__))
 os.environ["BAZA"] = os.path.join(tempfile.mkdtemp(), "test.db")
@@ -13,7 +14,8 @@ sys.path.insert(0, os.path.join(KATALOG, "..", "serwis"))
 import app  # noqa: E402
 
 app.baza_init()
-app.zapytaj_model = lambda tekst: ("pytanie", None)   # model „nie wie” – testujemy tylko kod
+_podmiana = mock.patch.object(app, "zapytaj_model", lambda tekst: ("pytanie", None))   # model „nie wie” – testujemy tylko kod
+setUpModule, tearDownModule = _podmiana.start, _podmiana.stop
 SOBOTA_PO_ZAMKNIECIU = datetime(2026, 12, 19, 23, 10)  # sobota, salon czynny do 14:00
 
 
